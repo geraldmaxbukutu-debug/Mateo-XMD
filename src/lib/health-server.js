@@ -3,7 +3,7 @@ const http = require("http");
 const crypto = require("crypto");
 
 class HealthServer {
-  constructor({ status, logger, port = process.env.MATEO_HEALTH_PORT || 0, host = "127.0.0.1", token = process.env.MATEO_HEALTH_TOKEN || "" } = {}) {
+  constructor({ status, logger, port = 0, host = "127.0.0.1", token = "" } = {}) {
     this.status = status;
     this.logger = logger || console;
     this.port = Number(port) || 0;
