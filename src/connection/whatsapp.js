@@ -131,7 +131,15 @@ async function connectWhatsApp() {
         clearAuthRefresh();
         pairingRequested = false;
         const code = statusCodeFrom(lastDisconnect?.error);
-        stateStore.markDisconnected(lastDisconnect?.error || "connection closed");
+        const disconnectError = lastDisconnect?.error;
+        error("WhatsApp connection closed:", {
+          statusCode: code,
+          message: disconnectError?.message || String(disconnectError || "connection closed"),
+          data: disconnectError?.data || null,
+          output: disconnectError?.output || null,
+          stack: disconnectError?.stack || null,
+        });
+        stateStore.markDisconnected(disconnectError || "connection closed");
         sock = null;
 
         if (code === DisconnectReason.loggedOut || code === DisconnectReason.badSession || code === DisconnectReason.forbidden) {
