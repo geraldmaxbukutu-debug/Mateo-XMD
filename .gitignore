@@ -7,8 +7,6 @@ media/*
 !media/.gitkeep
 src/database/*.json
 !src/database/.gitkeep
-.env
-.env.*
 *.log
 logs/
 .DS_Store
