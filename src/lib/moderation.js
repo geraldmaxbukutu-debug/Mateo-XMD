@@ -20,6 +20,11 @@ function ensureGroup(jid) {
   });
 }
 
+function isBanned(id) {
+  const user = id ? db.getUser(normalizeId(id)) : null;
+  return Boolean(user?.banned);
+}
+
 function getGroupFeature(jid, key, fallback = false) {
   const group = ensureGroup(jid);
   if (!group || !group.features) return fallback;
@@ -40,14 +45,14 @@ function warnUser(id, reason = "", limit = 3) {
   if (!user) return { warnings: 0, banned: false, limit, reason, reachedLimit: false };
   user.warnings = Number(user.warnings || 0) + 1;
   user.reason = reason;
-  user.banned = user.warnings >= limit;
+  user.banned = user.warnings >= Math.max(1, Number(limit) || 3);
   db.upsertUser(id, user);
   return {
     warnings: user.warnings,
     banned: user.banned,
     limit,
     reason,
-    reachedLimit: user.warnings >= limit,
+    reachedLimit: user.banned,
   };
 }
 
@@ -77,6 +82,7 @@ function getUserWarnings(id) {
 module.exports = {
   ensureUser,
   ensureGroup,
+  isBanned,
   getGroupFeature,
   setGroupFeature,
   warnUser,

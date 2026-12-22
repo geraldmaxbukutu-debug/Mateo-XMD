@@ -4,16 +4,21 @@ module.exports = {
   name: "ban",
   aliases: ["block"],
   category: "group",
-  description: "Ban a user from the bot or group context.",
-  async execute({ sock, message }) {
-    const jid = message.key?.remoteJid;
-    const target = message.quoted?.sender || message.message?.extendedTextMessage?.contextInfo?.participant;
+  description: "Block a user from using bot commands.",
+  groupOnly: true,
+  adminOnly: true,
+  async execute({ sock, message, context }) {
+    const jid = context.jid;
+    const target = context.quotedKey?.participant || context.mentionedJids?.[0];
     if (!target) {
-      await sock.sendMessage(jid, { text: "Reply to the user you want to ban." }, { quoted: message });
+      await sock.sendMessage(jid, { text: "Reply to or mention the user you want to block from bot commands." }, { quoted: message });
       return;
     }
-
-    const result = banUser(target, "moderation ban");
-    await sock.sendMessage(jid, { text: result.success ? "User has been banned." : "Ban failed." }, { quoted: message });
+    if (target === sock?.user?.id) {
+      await sock.sendMessage(jid, { text: "I cannot block myself." }, { quoted: message });
+      return;
+    }
+    const result = banUser(target, "blocked by group admin");
+    await sock.sendMessage(jid, { text: result.success ? "User blocked from bot commands." : "Ban failed." }, { quoted: message });
   },
 };

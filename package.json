@@ -1,16 +1,16 @@
 {
   "name": "xmd-whatsapp-bot",
-  "version": "1.0.0",
-  "description": "A modular XMD-style WhatsApp bot built with Node.js and xmd-baileys.",
+  "version": "1.1.0",
+  "description": "A modular WhatsApp bot framework with safer session handling, command permissions and moderation controls.",
   "main": "start.js",
   "scripts": {
     "start": "node start.js",
     "dev": "node --watch start.js",
-    "check": "node --check src/index.js && node --check src/connection/whatsapp.js",
+    "check": "node --check start.js && node --check src/index.js && node --check src/connection/whatsapp.js && node --check src/handlers/messages.js && node --check src/handlers/commands.js && node --check src/lib/permissions.js && node --check src/lib/moderation.js && node --check src/lib/anti-spam.js",
     "test": "node tests/run.js"
   },
   "engines": {
-     "node": "20.x"
+    "node": ">=20"
   },
   "dependencies": {
     "better-sqlite3": "^9.2.2",

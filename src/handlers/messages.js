@@ -1,3 +1,56 @@
-const {dispatch}=require("./commands"),h=require("../lib/helpers"),db=require("../lib/database"),{markMessage}=require("../lib/state"),{ensureUser}=require("../lib/moderation"),{recordMessage}=require("../lib/statistics"),{inspect:spam}=require("../lib/anti-spam"),{inspect:moderation}=require("../lib/auto-moderation"),{emit}=require("../lib/event-bus"),smart=require("../lib/smart-response"),{isBotDirected}=require("../lib/smart-bot");
-async function handleMessage(sock,m){if(!m?.message)return;markMessage();const jid=m.key?.remoteJid||"",sender=h.getSender(m),text=h.extractText(m),group=h.isGroupMessage(m);ensureUser(sender);db.upsertUser(sender,{lastSeen:Date.now()});if(group)db.upsertGroup(jid,{lastActivity:Date.now()});recordMessage({sender,jid,isGroup:group,type:h.getMessageType(m)});if(group&&!m.key.fromMe){const botDirected=isBotDirected({text,mentionedJids:h.getMentionedJids(m),quotedKey:h.getQuotedKey(m),botJid:sock?.user?.id||""});if(botDirected){const s=spam({jid,sender,text});if(!s.allowed){await emit("moderation",{sock,message:m,type:"spam",result:s});return}}const a=moderation({jid,sender,text});if(a.violation)await emit("moderation",{sock,message:m,type:a.violation,result:a})}await emit("message",{sock,message:m});const smartResult=await smart.handle(sock,m);if(smartResult.handled){if(smartResult.type==="command")await emit("command",{sock,message:m,command:smartResult.command});return}const r=await dispatch(sock,m);if(r.handled)await emit("command",{sock,message:m,command:r.command});}
-module.exports={handleMessage};
+'use strict';
+const { dispatch } = require("./commands");
+const helpers = require("../lib/helpers");
+const db = require("../lib/database");
+const { markMessage } = require("../lib/state");
+const { ensureUser, isBanned } = require("../lib/moderation");
+const { recordMessage } = require("../lib/statistics");
+const { inspect: inspectSpam } = require("../lib/anti-spam");
+const { inspect: inspectModeration } = require("../lib/auto-moderation");
+const { emit } = require("../lib/event-bus");
+const smart = require("../lib/smart-response");
+const { isBotDirected } = require("../lib/smart-bot");
+
+async function handleMessage(sock, message) {
+  if (!message?.message || message.key?.fromMe) return;
+  const jid = message.key?.remoteJid || "";
+  if (!jid || jid === "status@broadcast" || jid.endsWith("@broadcast")) return;
+
+  markMessage();
+  const sender = helpers.getSender(message);
+  if (!sender || sender === jid && jid.endsWith("@g.us")) return;
+  const text = helpers.extractText(message);
+  const group = helpers.isGroupMessage(message);
+
+  ensureUser(sender);
+  db.upsertUser(sender, { lastSeen: Date.now() });
+  if (group) db.upsertGroup(jid, { lastActivity: Date.now() });
+  recordMessage({ sender, jid, isGroup: group, type: helpers.getMessageType(message) });
+
+  if (isBanned(sender)) return;
+
+  if (group) {
+    const spam = inspectSpam({ jid, sender, text });
+    if (!spam.allowed) {
+      await emit("moderation", { sock, message, type: "spam", result: spam });
+      return;
+    }
+    const moderation = inspectModeration({ jid, sender, text });
+    if (moderation.violation || moderation.allowed === false) {
+      await emit("moderation", { sock, message, type: moderation.violation || moderation.reason || "policy", result: moderation });
+      return;
+    }
+  }
+
+  await emit("message", { sock, message });
+  const smartResult = await smart.handle(sock, message);
+  if (smartResult.handled) {
+    if (smartResult.type === "command") await emit("command", { sock, message, command: smartResult.command });
+    return;
+  }
+
+  const result = await dispatch(sock, message);
+  if (result.handled) await emit("command", { sock, message, command: result.command });
+}
+
+module.exports = { handleMessage };

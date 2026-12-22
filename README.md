@@ -1,85 +1,59 @@
 # Mateo-XMD
 
-XMD WhatsApp Bot — **version 1.0.0**.
+Mateo-XMD **v1.1.0** is a modular WhatsApp bot framework built on the Baileys multi-device library.
 
-Core-first modular WhatsApp bot engine built around **XMD Baileys**. Command directories remain intentionally empty while the framework is hardened.
+## Core capabilities
 
-## Core systems
+- QR or pairing-code linking with persistent multi-file authentication.
+- Reconnect scheduling with capped exponential backoff and jitter.
+- Graceful local socket shutdown without intentionally logging out the linked device.
+- Command registry, aliases, cooldowns and command statistics.
+- Owner, group-admin and bot-admin permission checks.
+- Group utilities: promote, demote, kick, warn, bot-command block/unblock and controlled member announcements.
+- Group anti-spam and anti-link moderation hooks.
+- JSON, SQLite and MongoDB database adapters.
+- Health endpoint, runtime monitoring, structured logs and scheduler.
+- English and Nigerian-English localization modules.
 
-- QR and pairing-code authentication foundation
-- Session persistence and reconnect handling
-- Message, group, reaction and lifecycle events
-- Plugin registry and lifecycle hooks
-- Permissions, aliases and cooldowns
-- Group metadata and admin detection
-- Anti-spam and auto-moderation
-- Warning escalation and persistent settings
-- User/group statistics
-- Media download and temporary-file management
-- Scheduler for one-shot and recurring jobs
-- English and Nigerian-English localization
-- Global and per-group configuration
-- Health monitoring, structured logging and graceful shutdown
-- Core smoke tests
+## Requirements
 
-## Database integration
+- Node.js 20 or newer.
+- A WhatsApp account that you are authorized to link.
+- Install dependencies with `npm install`.
 
-XMD supports three selectable database backends through one common API:
-
-- **JSON** — simple local file storage.
-- **SQLite** — local relational storage in `src/database/xmd.sqlite`.
-- **MongoDB** — external document storage for larger/distributed deployments.
-
-Choose the backend in `config/bot.json`:
-
-```json
-{
-  "database": {
-    "type": "json",
-    "json": {
-      "file": "src/database/data.json"
-    },
-    "sqlite": {
-      "file": "src/database/xmd.sqlite"
-    },
-    "mongodb": {
-      "uri": "",
-      "dbName": "xmd"
-    }
-  }
-}
-```
-
-Valid `database.type` values are `json`, `sqlite`, and `mongodb`.
-
-For MongoDB, use environment variables for credentials instead of committing secrets:
+Start with:
 
 ```bash
-MONGODB_URI="mongodb://127.0.0.1:27017" MONGODB_DB="xmd" npm start
+npm start
 ```
 
-The common database API is available through `src/lib/database` and keeps user, group, settings, and statistics storage independent from the selected backend.
-
-## Plugin lifecycle
-
-Plugins can implement:
-
-`onLoad`, `onStart`, `onMessage`, `onCommand`, `onReply`, `onReaction`, `onGroupEvent`, and `onUnload`.
-
-## Configuration
-
-Global defaults are stored in `config/bot.json`. Per-group overrides belong in `config/groups/` and are merged with the global configuration at runtime.
-
-## Testing
-
-Run:
+Run checks and tests:
 
 ```bash
+npm run check
 npm test
 ```
 
-The command directories are intentionally empty. The command ecosystem will be added after the core engine is stable.
+## Configuration and credentials
 
-## Version
+Set your owner number and pairing preference in `config.json`. Use a country code without a leading plus sign for the pairing number. The bot stores multi-file authentication under the configured `sessionDir` (default `./session`). Treat that directory as a password: never commit or share it.
 
-The project remains **1.0.0**. Database integration is an internal code change, not a version change.
+For production, use a private server, restrict filesystem access, keep Node.js and dependencies updated, and back up encrypted session material securely. Never publish pairing codes, QR codes, credentials or database dumps.
+
+## Group permissions
+
+Group moderation commands require a group administrator. Actions that change WhatsApp group membership or roles also require the bot account to be a group administrator. Bot-command block/unblock is separate from WhatsApp's native group ban/removal controls.
+
+## Safer automation defaults
+
+The bot ignores status/broadcast traffic, does not process its own outgoing messages, applies command cooldowns, and limits anti-spam warning repetition. Avoid unsolicited bulk messaging, automated group invitations, mass mentions, repeated retries after policy/authentication errors, and any attempt to evade WhatsApp enforcement. No implementation can guarantee an account will not be restricted.
+
+Anti-spam and anti-link behaviour is group-scoped. Review the group feature settings and moderation policy before enabling automatic enforcement.
+
+## Database
+
+Select `database.type` in `config/bot.json`: `json`, `sqlite`, or `mongodb`. Keep database credentials in environment variables or a secret manager; do not commit them.
+
+## Development notes
+
+This project is a bot framework, not a promise that every optional feature (for example, AI responses) is preconfigured. AI requires an explicitly configured provider. Verify group operations and authentication with a test account before deploying to a production group.

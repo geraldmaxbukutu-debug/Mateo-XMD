@@ -3,25 +3,21 @@ module.exports = {
   aliases: ["deadmin"],
   category: "group",
   description: "Remove admin privileges from a group member.",
-  async execute({ sock, message }) {
+  groupOnly: true,
+  adminOnly: true,
+  botAdminOnly: true,
+  async execute({ sock, message, context }) {
+    const jid = context.jid;
+    const target = context.quotedKey?.participant || context.mentionedJids?.[0];
+    if (!target) {
+      await sock.sendMessage(jid, { text: "Reply to or mention the admin you want to demote." }, { quoted: message });
+      return;
+    }
     try {
-      const jid = message.key?.remoteJid;
-      if (!jid || !jid.endsWith("@g.us")) {
-        await sock.sendMessage(jid || message.sender, { text: "This command only works in a group." }, { quoted: message });
-        return;
-      }
-
-      const quoted = message.quoted;
-      const target = quoted?.sender || message.message?.extendedTextMessage?.contextInfo?.participant;
-      if (!target) {
-        await sock.sendMessage(jid, { text: "Reply to the admin you want to demote." }, { quoted: message });
-        return;
-      }
-
       await sock.groupParticipantsUpdate(jid, [target], "demote");
-      await sock.sendMessage(jid, { text: "User demoted from admin." }, { quoted: message });
+      await sock.sendMessage(jid, { text: "Member demoted." }, { quoted: message });
     } catch (error) {
-      await sock.sendMessage(message.key.remoteJid, { text: `Demote failed: ${error.message || "unknown error"}` }, { quoted: message });
+      await sock.sendMessage(jid, { text: `Demotion failed: ${error.message || "unknown error"}` }, { quoted: message });
     }
   },
 };

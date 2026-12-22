@@ -2,22 +2,23 @@ module.exports = {
   name: "tagall",
   aliases: ["everyone", "all"],
   category: "group",
-  description: "Mention every member in a group.",
-  async execute({ sock, message, config }) {
+  description: "Mention group members (admin only).",
+  groupOnly: true,
+  adminOnly: true,
+  cooldown: 30,
+  async execute({ sock, message, context }) {
+    const jid = context.jid;
     try {
-      const jid = message.key?.remoteJid;
-      if (!jid || !jid.endsWith("@g.us")) {
-        await sock.sendMessage(jid || message.sender, { text: "This command only works in a group." }, { quoted: message });
+      const metadata = await sock.groupMetadata(jid);
+      const mentions = (metadata.participants || []).map((user) => user.id).filter(Boolean);
+      if (mentions.length > 100) {
+        await sock.sendMessage(jid, { text: "This group is too large for a single mass-mention. Please contact members individually." }, { quoted: message });
         return;
       }
-
-      const metadata = await sock.groupMetadata(jid);
-      const mentions = metadata.participants.map((user) => user.id);
-      const text = `*Group alert*\n@everyone\n\nMembers: ${mentions.length}`;
-
+      const text = `*Group announcement*\n${context.text.replace(/^\\S+\\s*/, "").trim() || "Attention everyone"}\n\nMembers: ${mentions.length}`;
       await sock.sendMessage(jid, { text, mentions }, { quoted: message });
     } catch (error) {
-      await sock.sendMessage(message.key.remoteJid, { text: `Tagall failed: ${error.message || "unknown error"}` }, { quoted: message });
+      await sock.sendMessage(jid, { text: `Announcement failed: ${error.message || "unknown error"}` }, { quoted: message });
     }
   },
 };
