@@ -20,8 +20,12 @@
     "type": "json",
     "autoMigrate": true,
     "healthCheckIntervalMs": 60000,
-    "json": { "file": "data/database.json" },
-    "sqlite": { "file": "data/mateo.sqlite" },
+    "json": {
+      "file": "data/database.json"
+    },
+    "sqlite": {
+      "file": "data/mateo.sqlite"
+    },
     "mongodb": {
       "uri": "",
       "dbName": "mateo",
@@ -57,5 +61,6 @@
       "maxPromptLength": 2000
     }
   },
-  "groups": {}
+  "groups": {},
+  "language": "en"
 }
