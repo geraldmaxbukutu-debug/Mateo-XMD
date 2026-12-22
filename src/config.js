@@ -1,11 +1,9 @@
 'use strict';
 const fs = require("fs");
 const path = require("path");
-
 const root = path.resolve(__dirname, "..");
 const rootFile = path.join(root, "config.json");
 const botFile = path.join(root, "config", "bot.json");
-
 function read(file) {
   if (!fs.existsSync(file)) return {};
   try {
@@ -27,7 +25,6 @@ const envOwners = String(process.env.MATEO_OWNER_NUMBERS || "").split(",").map((
 const databaseType = String(db.type || "sqlite").toLowerCase();
 const sqliteOptions = db.sqlite || { file: "data/mateo.sqlite" };
 const jsonOptions = db.json || { file: "data/database.json" };
-
 const smartBot = {
   ...smart,
   enabled: process.env.MATEO_SMART_BOT_ENABLED === undefined ? Boolean(smart.enabled) : process.env.MATEO_SMART_BOT_ENABLED === "true",
@@ -50,7 +47,6 @@ const smartBot = {
     systemPrompt: String(ai.systemPrompt || "You are Mateo-XMD, a concise and helpful WhatsApp assistant. Follow the user's request and keep replies appropriate for a chat."),
   },
 };
-
 const config = {
   name: String(c.botName || "Mateo-XMD"),
   version: "1.2.2",
@@ -85,7 +81,6 @@ const config = {
   pairingCode: String(process.env.WHATSAPP_PAIRING_CODE || c.pairingCode || "").toLowerCase() === "true",
   pairingNumber: String(process.env.WHATSAPP_PAIRING_NUMBER || c.pairingNumber || ""),
 };
-
 function validateConfig() {
   const errors = [];
   if (!config.prefix) errors.push("prefix cannot be empty");
@@ -93,9 +88,6 @@ function validateConfig() {
   if (!["127.0.0.1", "::1", "localhost"].includes(config.healthHost) && !config.healthToken) errors.push("A MATEO_HEALTH_TOKEN is required when exposing the health server beyond localhost.");
   if (!["json", "sqlite", "mongodb", "mongo"].includes(config.database.type)) errors.push(`Unsupported database type: ${config.database.type}`);
   if (!["command", "ai"].includes(config.smartBot.mode)) errors.push("MATEO_SMART_BOT_MODE must be 'command' or 'ai'.");
-  if (config.smartBot.enabled && config.smartBot.mode === "ai" && config.smartBot.ai.enabled && !process.env.OPENAI_API_KEY) {
-    errors.push("OPENAI_API_KEY is required when AI mode is enabled.");
-  }
   return errors;
 }
 function ensureDirectories() {

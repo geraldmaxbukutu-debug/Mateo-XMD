@@ -5,6 +5,8 @@ const permissions = require("../src/lib/permissions");
 const registry = require("../src/lib/plugin-registry");
 const commands = require("../src/handlers/commands");
 const helpers = require("../src/lib/helpers");
+const config = require("../src/config");
+const smartBot = require("../src/lib/smart-bot");
 
 assert.equal(typeof permissions.allowed, "function");
 assert.equal(typeof permissions.getPermissionContext, "function");
@@ -30,6 +32,11 @@ assert.equal(helpers.getSender(message), "user-opaque-id@lid");
 assert.equal(helpers.getSenderAlt(message), "2341111111111@s.whatsapp.net");
 assert.equal(helpers.isOwner(message), true);
 assert.equal(helpers.extractText(message), ".ping");
+
+config.smartBot.enabled = true;
+config.smartBot.mode = "ai";
+assert.equal(smartBot.wake({ text: ".ping" }).active, true);
+assert.equal(smartBot.wake({ text: "hello", mentionedJids: [], botJid: "" }).active, false);
 
 registry.clear();
 registry.register({ name: "test", aliases: ["tst"], execute: async () => {} });

@@ -38,9 +38,10 @@ function isBotDirected(context) {
 function wake(context) {
   const text = normalize(context.text);
   if (!text) return { active: false, text };
-  if (!config.smartBot.enabled) return { active: text.startsWith(config.prefix), text: stripPrefix(text), reason: "disabled-smart" };
+  if (text.startsWith(config.prefix)) return { active: true, text: stripPrefix(text), reason: "prefix" };
+  if (!config.smartBot.enabled) return { active: false, text, reason: "smart-disabled" };
   if (config.smartBot.mode === "command") {
-    return { active: !config.smartBot.wake.requirePrefixInCommandMode || text.startsWith(config.prefix), text: stripPrefix(text), reason: "command-mode" };
+    return { active: !config.smartBot.wake.requirePrefixInCommandMode, text, reason: "command-mode" };
   }
   const byName = config.smartBot.wake.allowNickname && startsWithNickname(text);
   const byTag = config.smartBot.wake.allowTag && isMentioned(context);
