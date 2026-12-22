@@ -1,33 +1,36 @@
+'use strict';
 const fs = require("fs");
 const path = require("path");
 
-const root = path.resolve(__dirname, "../../config");
-const globalFile = path.join(root, "bot.json");
-const groupsDir = path.join(root, "groups");
+const root = path.resolve(__dirname, "../..");
+const configFile = path.join(root, "config.json");
 
-const defaults = {
-  prefix: ".",
-  mode: "public",
-  language: "en",
-  moderation: { antiSpam: false, antiLink: false, antiCaps: false, warningLimit: 3 }
-};
-
-function ensure() {
-  fs.mkdirSync(groupsDir, { recursive: true });
-  if (!fs.existsSync(globalFile)) fs.writeFileSync(globalFile, JSON.stringify(defaults, null, 2));
+function readRoot() {
+  const value = JSON.parse(fs.readFileSync(configFile, "utf8"));
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("config.json must contain an object");
+  return value;
 }
 
-function read(file, fallback = {}) {
-  try { return JSON.parse(fs.readFileSync(file, "utf8")); }
-  catch { return fallback; }
+function writeRoot(value) {
+  const temp = `${configFile}.${process.pid}.tmp`;
+  fs.writeFileSync(temp, JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
+  fs.renameSync(temp, configFile);
 }
 
-function getGlobal() { ensure(); return { ...defaults, ...read(globalFile) }; }
+function getGlobal() {
+  const value = readRoot();
+  return {
+    prefix: value.prefix || ".",
+    mode: value.publicMode === false ? "private" : "public",
+    language: value.language || "en",
+    moderation: value.moderation || {},
+  };
+}
 
 function getGroup(jid) {
-  ensure();
-  const safe = String(jid).replace(/[^a-zA-Z0-9._-]/g, "_");
-  return read(path.join(groupsDir, `${safe}.json`), {});
+  const groups = readRoot().groups || {};
+  const key = String(jid);
+  return groups[key] && typeof groups[key] === "object" ? groups[key] : {};
 }
 
 function getEffective(jid) {
@@ -37,13 +40,14 @@ function getEffective(jid) {
 }
 
 function setGroup(jid, patch) {
-  ensure();
-  const safe = String(jid).replace(/[^a-zA-Z0-9._-]/g, "_");
-  const file = path.join(groupsDir, `${safe}.json`);
-  const current = read(file, {});
-  const next = { ...current, ...patch, moderation: { ...(current.moderation || {}), ...(patch.moderation || {}) } };
-  fs.writeFileSync(file, JSON.stringify(next, null, 2));
-  return next;
+  const rootConfig = readRoot();
+  const groups = rootConfig.groups && typeof rootConfig.groups === "object" ? rootConfig.groups : {};
+  const key = String(jid);
+  const current = groups[key] && typeof groups[key] === "object" ? groups[key] : {};
+  groups[key] = { ...current, ...patch, moderation: { ...(current.moderation || {}), ...(patch.moderation || {}) } };
+  rootConfig.groups = groups;
+  writeRoot(rootConfig);
+  return groups[key];
 }
 
-module.exports = { ensure, getGlobal, getGroup, getEffective, setGroup };
+module.exports = { getGlobal, getGroup, getEffective, setGroup };
