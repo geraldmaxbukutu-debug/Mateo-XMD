@@ -4,9 +4,11 @@ Mateo-XMD **v1.2.2** is a modular WhatsApp automation framework built on Baileys
 
 ## Requirements
 
-- Node.js 20 or newer.
+- Node.js 22 LTS or newer.
 - A WhatsApp account you are authorized to link.
 - Install dependencies: `npm install`.
+
+The repository includes an `.nvmrc` file set to Node.js 22. With nvm, run `nvm install` and `nvm use` from the project directory.
 
 Run with `npm start`; validate with `npm run check` and `npm test`.
 
