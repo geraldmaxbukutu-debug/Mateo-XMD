@@ -1,9 +1,0 @@
-{
-  "database": {
-    "type": "json",
-    "autoMigrate": true,
-    "json": { "file": "data/database.json" },
-    "sqlite": { "file": "data/mateo.sqlite" },
-    "mongodb": { "uri": "mongodb://127.0.0.1:27017", "dbName": "mateo", "collectionPrefix": "mateo_" }
-  }
-}
