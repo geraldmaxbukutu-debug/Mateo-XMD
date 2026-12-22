@@ -96,7 +96,6 @@ function validateConfig() {
   }
   if (![ "json", "sqlite", "mongodb", "mongo" ].includes(config.database.type)) errors.push(`Unsupported database type: ${config.database.type}`);
   if (!["command", "ai"].includes(config.smartBot.mode)) errors.push("smartBot.mode must be 'command' or 'ai'.");
-  if (config.smartBot.ai.enabled && !config.smartBot.ai.apiKey) errors.push("Set smartBot.ai.apiKey in config.json or register a custom AI provider.");
   if (config.database.type === "mongodb" && !config.database.mongodb.uri) errors.push("Set database.mongodb.uri in config.json.");
   return errors;
 }
