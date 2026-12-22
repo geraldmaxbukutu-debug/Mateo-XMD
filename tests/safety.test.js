@@ -13,12 +13,23 @@ assert.equal(commands.parseCommand(".PING").command, "ping");
 assert.equal(commands.parseCommand("ping"), null);
 assert.equal(permissions.canRunCommand({ jid: "2341111111111:7@s.whatsapp.net", required: "owner" }), true);
 assert.equal(permissions.canRunCommand({ jid: "2342222222222@s.whatsapp.net", required: "owner" }), false);
+assert.equal(permissions.sameJid("abc123@lid", "123@s.whatsapp.net"), false);
+
 const permissionContext = permissions.getPermissionContext(
-  { sender: "2342222222222@s.whatsapp.net" },
-  { botJid: "2342222222222:4@s.whatsapp.net", participants: [{ id: "2342222222222@s.whatsapp.net", admin: "admin" }] }
+  { sender: "user-opaque-id@lid", senderAlt: "2341111111111@s.whatsapp.net" },
+  { botJid: "bot-opaque@lid", participants: [{ id: "bot-opaque@lid", admin: "admin" }] }
 );
+assert.equal(permissionContext.isOwner, true);
 assert.equal(permissionContext.isBotAdmin, true);
-assert.equal(helpers.extractText({ message: { ephemeralMessage: { message: { extendedTextMessage: { text: ".ping" } } } } }), ".ping");
+
+const message = {
+  key: { remoteJid: "group@g.us", participant: "user-opaque-id@lid", participantAlt: "2341111111111@s.whatsapp.net" },
+  message: { ephemeralMessage: { message: { extendedTextMessage: { text: ".ping" } } } },
+};
+assert.equal(helpers.getSender(message), "user-opaque-id@lid");
+assert.equal(helpers.getSenderAlt(message), "2341111111111@s.whatsapp.net");
+assert.equal(helpers.isOwner(message), true);
+assert.equal(helpers.extractText(message), ".ping");
 
 registry.clear();
 const plugin = { name: "test", aliases: ["tst"], execute: async () => {} };

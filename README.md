@@ -1,6 +1,6 @@
 # Mateo-XMD
 
-Mateo-XMD **v1.2.0** is a modular WhatsApp automation framework built on Baileys.
+Mateo-XMD **v1.2.1** is a modular WhatsApp automation framework built on Baileys 7.2.4.
 
 ## Requirements
 
@@ -8,39 +8,41 @@ Mateo-XMD **v1.2.0** is a modular WhatsApp automation framework built on Baileys
 - A WhatsApp account you are authorized to link.
 - Install dependencies: `npm install`.
 
-Run the bot with `npm start`. Run local checks with `npm run check` and `npm test`.
+Run with `npm start`; validate with `npm run check` and `npm test`.
+
+## Baileys 7 upgrade
+
+The project uses Baileys 7.2.4 through dynamic ESM import while keeping the rest of the project in CommonJS. Back up the complete auth/session directory before upgrading and do not delete it during dependency installation. Baileys 7 changes identity handling to support Linked Identity JIDs (LIDs); command permission checks now consider the alternate participant/remote JID when WhatsApp supplies it. Baileys 7.2.x handles auth-state migration through its multi-file auth helper.
+
+Baileys 7 no longer sends successful-delivery ACKs, which its maintainers describe as a safer default. Do not add custom ACK-sending behaviour. Review the official migration notes before future major upgrades: https://baileys.wiki/migration/v7 and https://baileys.wiki/migration/v7-2-0.
 
 ## Configuration and secrets
 
-Keep personal numbers, pairing codes, database credentials, and auth files out of Git. Configure these with environment variables:
+Keep personal numbers, pairing codes, database credentials, and auth files out of Git. Configure:
 
 | Variable | Purpose |
 |---|---|
 | `MATEO_OWNER_NUMBERS` | Comma-separated owner numbers, country code included |
 | `WHATSAPP_PAIRING_CODE` | Set to `true` to request a pairing code |
-| `WHATSAPP_PAIRING_NUMBER` | Number used for pairing, country code included |
+| `WHATSAPP_PAIRING_NUMBER` | Number used for pairing |
 | `MATEO_SESSION_DIR` | Auth directory |
 | `MATEO_PREFIX` | Command prefix |
-| `MONGODB_URI` | MongoDB connection URI when MongoDB is selected |
+| `MONGODB_URI` | MongoDB connection URI |
 | `MONGODB_DB` | MongoDB database name |
-| `MATEO_HEALTH_TOKEN` | Bearer token for the detailed status endpoint |
-| `MATEO_HEALTH_HOST` | Health server bind host; defaults to loopback |
-| `MATEO_HEALTH_PORT` | Health server port |
+| `MATEO_HEALTH_TOKEN` | Bearer token for detailed status |
+| `MATEO_HEALTH_HOST` | Health bind host; defaults to loopback |
+| `MATEO_HEALTH_PORT` | Health port |
 
-Do not commit `.env`, `session/`, `data/`, database dumps, QR codes, or pairing codes. If a credential or pairing code has been exposed, invalidate or rotate it.
+Do not commit `.env`, `session/`, `data/`, database dumps, QR codes, or pairing codes. If credentials or a pairing code have been exposed, invalidate or rotate them.
 
-## Storage
+## Storage and health
 
-Select `database.type` as `json`, `sqlite`, or `mongodb` in `config/bot.json`. JSON storage now uses an atomic replacement and preserves malformed database files for recovery rather than silently replacing them with an empty database. MongoDB writes are tracked and awaited during shutdown; failed writes surface in health checks.
+Choose `json`, `sqlite`, or `mongodb` in `config/bot.json`. JSON writes use atomic replacement and malformed database files are preserved for recovery rather than silently overwritten. MongoDB writes are queued per record, awaited on shutdown, and surfaced through health checks.
 
-## Security and health
+The health server binds to `127.0.0.1` by default. `/health` exposes only a minimal status; detailed `/status` requires `Authorization: Bearer <MATEO_HEALTH_TOKEN>`. If binding beyond localhost, set a strong token and use a trusted network boundary.
 
-The health endpoint binds to `127.0.0.1` by default and exposes only a minimal health result at `/health`. Detailed runtime information at `/status` requires `Authorization: Bearer <MATEO_HEALTH_TOKEN>`. If you bind beyond localhost, configure a strong token and put the endpoint behind a trusted network boundary.
+## Moderation and responsible operation
 
-The bot applies group-scoped anti-spam and anti-link settings. Both are disabled by default unless enabled in configuration or for a group. When enabled, offending messages are deleted only when the bot is a group admin; otherwise the bot records a warning but cannot remove the message. Review moderation settings before enabling them in production.
+Anti-spam and anti-link controls are disabled by default and can be enabled globally or per group. The bot only attempts to delete offending messages when it is a group admin. Avoid unsolicited bulk messaging, repeated mass mentions, automated group invitations, and retry loops after policy/authentication errors. Conservative rate limits and reconnect delays reduce risk but cannot guarantee that WhatsApp will not restrict an account.
 
-Avoid unsolicited bulk messaging, repeated mass mentions, automated group invitations, and retry loops after policy/authentication failures. Rate limits and conservative reconnects reduce operational risk but cannot guarantee that WhatsApp will not restrict an account.
-
-## Development status
-
-Optional AI responses require an explicitly configured provider. Validate all features with a test account and test group before production deployment.
+Optional AI responses require a configured provider. Test with a separate account and test group before production use.

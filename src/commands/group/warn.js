@@ -9,7 +9,7 @@ module.exports = {
   adminOnly: true,
   async execute({ sock, message, context }) {
     const jid = context.jid;
-    const target = context.quotedKey?.participant || context.mentionedJids?.[0];
+    const target = context.quotedKey?.participant || context.quotedKey?.participantAlt || context.mentionedJids?.[0];
     if (!target) {
       await sock.sendMessage(jid, { text: "Reply to or mention the member you want to warn." }, { quoted: message });
       return;
