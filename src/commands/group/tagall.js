@@ -15,10 +15,10 @@ module.exports = {
         await sock.sendMessage(jid, { text: "This group is too large for a single mass-mention. Please contact members individually." }, { quoted: message });
         return;
       }
-      const text = `*Group announcement*\n${context.text.replace(/^\\S+\\s*/, "").trim() || "Attention everyone"}\n\nMembers: ${mentions.length}`;
+      const text = \`*Group announcement*\n\${context.text.replace(/^\S+\s*/, "").trim() || "Attention everyone"}\n\nMembers: \${mentions.length}\`;
       await sock.sendMessage(jid, { text, mentions }, { quoted: message });
     } catch (error) {
-      await sock.sendMessage(jid, { text: `Announcement failed: ${error.message || "unknown error"}` }, { quoted: message });
+      await sock.sendMessage(jid, { text: \`Announcement failed: \${error.message || "unknown error"}\` }, { quoted: message });
     }
   },
 };
