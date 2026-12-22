@@ -8,8 +8,8 @@ function setProvider(fn) {
 
 async function answer(prompt, context = {}) {
   if (provider) return provider(prompt, context);
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("No AI provider configured. Set OPENAI_API_KEY or register a custom provider.");
+  const apiKey = config.smartBot.ai.apiKey;
+  if (!apiKey) throw new Error("No AI provider configured. Add smartBot.ai.apiKey to config.json or register a custom provider.");
   const baseUrl = String(config.smartBot.ai.baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
