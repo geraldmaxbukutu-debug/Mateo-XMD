@@ -58,19 +58,21 @@ async function start() {
   if (!databaseHealthy) throw new Error(`Database health check failed: ${initialHealth.error}`);
   log(`Database health: OK (${initialHealth.latencyMs}ms)`);
 
-  healthServer = new HealthServer({
-    logger: { log, warn, error },
-    host: config.healthHost,
-    port: config.healthPort,
-    token: config.healthToken,
-    status: () => ({
-      state: state.getState?.() || {},
-      runtime: runtimeGuard.snapshot?.() || {},
-      safety: runtimeSafety.snapshot?.() || {},
-      database: { type: database.type(), version: database.version(), ok: databaseHealthy },
-    }),
-  });
-  healthServer.start();
+  if (config.healthEnabled) {
+    healthServer = new HealthServer({
+      logger: { log, warn, error },
+      host: config.healthHost,
+      port: config.healthPort,
+      token: config.healthToken,
+      status: () => ({
+        state: state.getState?.() || {},
+        runtime: runtimeGuard.snapshot?.() || {},
+        safety: runtimeSafety.snapshot?.() || {},
+        database: { type: database.type(), version: database.version(), ok: databaseHealthy },
+      }),
+    });
+    healthServer.start();
+  }
 
   const interval = Number(config.database.healthCheckIntervalMs || 0);
   if (interval > 0) {
