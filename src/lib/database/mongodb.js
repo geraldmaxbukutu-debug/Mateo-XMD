@@ -42,7 +42,9 @@ class MongoAdapter {
     const previous = this.writeQueues.get(key) || Promise.resolve();
     const task = previous.catch(() => {}).then(() =>
       this.collection(collection).replaceOne({ _id: id }, { _id: id, ...value }, { upsert: true })
-    ).catch((error) => {
+    ).then(() => {
+      this.lastWriteError = null;
+    }).catch((error) => {
       this.lastWriteError = error;
     });
     this.writeQueues.set(key, task);
