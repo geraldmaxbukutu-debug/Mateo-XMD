@@ -1,26 +1,61 @@
 {
   "botName": "Mateo-XMD",
   "botNickname": "Mateo",
+  "version": "1.2.2",
   "prefix": ".",
   "publicMode": true,
+  "ownerNumbers": [],
+  "pairingCode": false,
+  "pairingNumber": "",
+  "sessionDir": "./session",
+  "mediaDir": "./media",
+  "logLevel": "info",
+  "health": {
+    "enabled": false,
+    "host": "127.0.0.1",
+    "port": 0,
+    "token": ""
+  },
+  "database": {
+    "type": "json",
+    "autoMigrate": true,
+    "healthCheckIntervalMs": 60000,
+    "json": { "file": "data/database.json" },
+    "sqlite": { "file": "data/mateo.sqlite" },
+    "mongodb": {
+      "uri": "",
+      "dbName": "mateo",
+      "collectionPrefix": "mateo_"
+    }
+  },
+  "moderation": {
+    "antiSpam": false,
+    "antiLink": false,
+    "antiCaps": false,
+    "maxWarnings": 3,
+    "antiSpamWindowMs": 10000,
+    "antiSpamLimit": 5
+  },
   "smartBot": {
     "enabled": false,
     "mode": "command",
-    "ai": {
-      "enabled": false,
-      "thinkingText": "Processing...",
-      "notAvailableText": "That isn't available currently.",
-      "maxPromptLength": 2000
-    },
     "wake": {
       "requirePrefixInCommandMode": true,
       "allowNickname": true,
       "allowTag": true,
       "allowReply": true,
       "caseInsensitive": true
+    },
+    "ai": {
+      "enabled": false,
+      "apiKey": "",
+      "model": "gpt-4o-mini",
+      "baseUrl": "https://api.openai.com/v1",
+      "systemPrompt": "You are Mateo-XMD, a concise and helpful WhatsApp assistant. Follow the user's request and keep replies appropriate for a chat.",
+      "thinkingText": "Processing...",
+      "notAvailableText": "That isn't available currently.",
+      "maxPromptLength": 2000
     }
   },
-  "sessionDir": "./session",
-  "mediaDir": "./media",
-  "logLevel": "info"
+  "groups": {}
 }
