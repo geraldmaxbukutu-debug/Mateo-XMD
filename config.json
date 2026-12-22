@@ -5,9 +5,10 @@
   "prefix": ".",
   "publicMode": true,
   "ownerNumbers": [],
-  "pairingCode": false,
-  "pairingNumber": "",
-  "sessionDir": "./session",
+  "botNumber": "",
+  "allowTerminalPairing": true,
+  "authRefreshIntervalMs": 3600000,
+  "sessionDir": "./sessions",
   "mediaDir": "./media",
   "logLevel": "info",
   "health": {
