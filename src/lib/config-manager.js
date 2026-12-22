@@ -17,6 +17,11 @@ function writeRoot(value) {
   fs.renameSync(temp, configFile);
 }
 
+function ensure() {
+  readRoot();
+  return true;
+}
+
 function getGlobal() {
   const value = readRoot();
   return {
@@ -50,4 +55,4 @@ function setGroup(jid, patch) {
   return groups[key];
 }
 
-module.exports = { getGlobal, getGroup, getEffective, setGroup };
+module.exports = { ensure, getGlobal, getGroup, getEffective, setGroup };
