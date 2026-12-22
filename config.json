@@ -1,10 +1,7 @@
 {
-  "botName": "XMD WhatsApp Bot",
-  "botNickname": "XMD",
+  "botName": "Mateo-XMD",
+  "botNickname": "Mateo",
   "prefix": ".",
-  "ownerNumbers": ["2349010758061"],
-  "pairingCode": true,
-  "pairingNumber": "2348109103635",
   "publicMode": true,
   "smartBot": {
     "enabled": false,
@@ -25,7 +22,5 @@
   },
   "sessionDir": "./session",
   "mediaDir": "./media",
-  "databaseFile": "./src/database/data.json",
-  "mediaCleanupMinutes": 30,
   "logLevel": "info"
 }

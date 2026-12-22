@@ -1,1 +1,16 @@
-node_modules/\nsession/\nauth_info/\nauth_info_baileys/\nmedia/*\n!media/.gitkeep\nsrc/database/*.json\n!src/database/.gitkeep\n.env\n.env.*\n*.log\nlogs/\n.DS_Store\n.vscode/\n.idea/\n
+node_modules/
+session/
+auth_info/
+auth_info_baileys/
+data/
+media/*
+!media/.gitkeep
+src/database/*.json
+!src/database/.gitkeep
+.env
+.env.*
+*.log
+logs/
+.DS_Store
+.vscode/
+.idea/

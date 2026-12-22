@@ -1,3 +1,4 @@
+'use strict';
 const fs = require("fs");
 const path = require("path");
 
@@ -6,10 +7,13 @@ const rootFile = path.join(root, "config.json");
 const botFile = path.join(root, "config", "bot.json");
 
 function read(file) {
+  if (!fs.existsSync(file)) return {};
   try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  } catch {
-    return {};
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("expected a JSON object");
+    return parsed;
+  } catch (error) {
+    throw new Error(`Unable to parse ${path.relative(root, file)}: ${error.message}`);
   }
 }
 
@@ -18,61 +22,62 @@ const bot = read(botFile);
 const c = { ...base, ...bot };
 const db = c.database || {};
 const smart = c.smartBot || {};
-const wake = smart.wake || {};
-const ai = smart.ai || {};
+const envOwners = String(process.env.MATEO_OWNER_NUMBERS || "").split(",").map((value) => value.trim()).filter(Boolean);
+const databaseType = String(db.type || "sqlite").toLowerCase();
+const sqliteOptions = db.sqlite || { file: "data/mateo.sqlite" };
+const jsonOptions = db.json || { file: "data/database.json" };
 
 const config = {
-  name: String(c.botName || "XMD WhatsApp Bot"),
-  version: "1.0.0",
-  prefix: String(c.prefix || "."),
-  botNickname: String(c.botNickname || c.botName || "XMD"),
+  name: String(c.botName || "Mateo-XMD"),
+  version: "1.2.0",
+  prefix: String(process.env.MATEO_PREFIX || c.prefix || "."),
+  botNickname: String(c.botNickname || c.botName || "Mateo"),
   publicMode: c.publicMode !== false && c.mode !== "private",
-  sessionDir: String(c.sessionDir || path.join(root, "data", "sessions")),
-  mediaDir: String(c.mediaDir || path.join(root, "data", "media")),
-  logLevel: String(c.logLevel || "info"),
-  healthPort: Number(c.healthPort || 0),
-  ownerNumbers: Array.isArray(c.ownerNumbers) ? c.ownerNumbers : [],
+  sessionDir: path.resolve(root, String(process.env.MATEO_SESSION_DIR || c.sessionDir || "data/sessions")),
+  mediaDir: path.resolve(root, String(process.env.MATEO_MEDIA_DIR || c.mediaDir || "data/media")),
+  logLevel: String(process.env.MATEO_LOG_LEVEL || c.logLevel || "info"),
+  healthPort: Number(process.env.MATEO_HEALTH_PORT || c.healthPort || 0),
+  healthToken: String(process.env.MATEO_HEALTH_TOKEN || c.healthToken || ""),
+  healthHost: String(process.env.MATEO_HEALTH_HOST || c.healthHost || "127.0.0.1"),
+  ownerNumbers: envOwners.length ? envOwners : (Array.isArray(c.ownerNumbers) ? c.ownerNumbers : []),
   moderation: {
-    maxWarnings: Number(c.moderation?.maxWarnings || 3),
-    antiSpamWindowMs: Number(c.moderation?.antiSpamWindowMs || 10000),
-    antiSpamLimit: Number(c.moderation?.antiSpamLimit || 5),
+    maxWarnings: Number(c.moderation?.maxWarnings ?? c.moderation?.warningLimit ?? 3),
+    antiSpamWindowMs: Number(c.moderation?.antiSpamWindowMs ?? 10000),
+    antiSpamLimit: Number(c.moderation?.antiSpamLimit ?? 5),
     antiLink: Boolean(c.moderation?.antiLink ?? false),
-    antiSpam: Boolean(c.moderation?.antiSpam ?? true),
+    antiSpam: Boolean(c.moderation?.antiSpam ?? false),
   },
   database: {
-    type: String(db.type || "sqlite").toLowerCase(),
-    sqlite: db.sqlite || { file: path.join(root, "data", "mateo.sqlite") },
-    json: db.json || { file: path.join(root, "data", "database.json") },
-    mongodb: db.mongodb || { url: "", dbName: "mateo" },
-    healthCheckIntervalMs: Number(db.healthCheckIntervalMs || 0),
+    type: databaseType,
+    sqlite: { ...sqliteOptions, file: path.resolve(root, sqliteOptions.file || "data/mateo.sqlite") },
+    json: { ...jsonOptions, file: path.resolve(root, jsonOptions.file || "data/database.json") },
+    mongodb: db.mongodb || { uri: "", dbName: "mateo" },
+    healthCheckIntervalMs: Number(db.healthCheckIntervalMs ?? 60000),
     autoMigrate: db.autoMigrate !== false,
   },
   smartBot: smart,
-  wake,
-  ai,
-  pairingCode: c.pairingCode || "",
-  pairingNumber: c.pairingNumber || "",
+  wake: smart.wake || {},
+  ai: smart.ai || {},
+  pairingCode: String(process.env.WHATSAPP_PAIRING_CODE || c.pairingCode || "").toLowerCase() === "true",
+  pairingNumber: String(process.env.WHATSAPP_PAIRING_NUMBER || c.pairingNumber || ""),
 };
 
 function validateConfig() {
   const errors = [];
   if (!config.prefix) errors.push("prefix cannot be empty");
-  if (config.pairingCode && !config.pairingNumber) errors.push("pairingNumber is required when pairingCode is enabled");
+  if (config.pairingCode && !config.pairingNumber) errors.push("Set WHATSAPP_PAIRING_NUMBER when pairing-code login is enabled.");
+  if (!["127.0.0.1", "::1", "localhost"].includes(config.healthHost) && !config.healthToken) {
+    errors.push("A MATEO_HEALTH_TOKEN is required when exposing the health server beyond localhost.");
+  }
+  if (!["json", "sqlite", "mongodb", "mongo"].includes(config.database.type)) errors.push(`Unsupported database type: ${config.database.type}`);
   return errors;
 }
 
 function ensureDirectories() {
-  const dbDir = config.database.type === "sqlite"
-    ? path.dirname(config.database.sqlite.file)
-    : path.dirname(config.database.json.file);
-
-  [config.sessionDir, config.mediaDir, dbDir].forEach((dir) => {
-    try {
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    } catch {
-      // no-op: app will fail later if dir cannot be created
-    }
-  });
+  const dirs = [config.sessionDir, config.mediaDir];
+  if (config.database.type === "sqlite") dirs.push(path.dirname(config.database.sqlite.file));
+  if (config.database.type === "json") dirs.push(path.dirname(config.database.json.file));
+  for (const dir of dirs) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 
 function loadConfig() {
@@ -81,5 +86,4 @@ function loadConfig() {
   ensureDirectories();
   return config;
 }
-
 module.exports = { ...config, validateConfig, ensureDirectories, loadConfig };

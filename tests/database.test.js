@@ -1,35 +1,40 @@
+'use strict';
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
 const JsonAdapter = require("../src/lib/database/json");
 const SqliteAdapter = require("../src/lib/database/sqlite");
 
-async function testAdapter(Adapter, options, cleanup) {
+async function testAdapter(Adapter, options) {
   const db = new Adapter(options);
   await db.init();
   assert.equal(await db.health(), true);
-  const user = db.upsertUser("test-user", { name: "XMD" });
+  db.upsertUser("test-user", { name: "XMD" });
   assert.equal(db.getUser("test-user").name, "XMD");
-  const group = db.upsertGroup("test-group", { settings: { antiSpam: true } });
+  db.upsertGroup("test-group", { settings: { antiSpam: true } });
   assert.equal(db.getGroup("test-group").settings.antiSpam, true);
   db.setSetting("language", "en");
   assert.equal(db.getSetting("language"), "en");
   assert.equal(db.getStats().users, 1);
   await db.close();
-  cleanup?.();
 }
 
 (async () => {
   const dir = path.join(__dirname, ".tmp-db");
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
+  try {
+    await testAdapter(JsonAdapter, { file: path.join(dir, "data.json") });
+    await testAdapter(SqliteAdapter, { file: path.join(dir, "test.sqlite") });
 
-  await testAdapter(JsonAdapter, { file: path.join(dir, "data.json") }, () => fs.rmSync(dir, { recursive: true, force: true }));
-
-  const sqlite = path.join(dir, "test.sqlite");
-  fs.mkdirSync(dir, { recursive: true });
-  await testAdapter(SqliteAdapter, { file: sqlite }, () => fs.rmSync(dir, { recursive: true, force: true }));
-
-  console.log("XMD database adapter tests: PASS (JSON + SQLite)");
-  console.log("MongoDB: skipped unless database.mongodb.uri is configured.");
-})().catch(err => { console.error(err); process.exit(1); });
+    const corrupt = path.join(dir, "corrupt.json");
+    fs.writeFileSync(corrupt, "{broken");
+    const broken = new JsonAdapter({ file: corrupt });
+    assert.throws(() => broken.init(), /Original preserved/);
+    assert.equal(fs.readFileSync(corrupt, "utf8"), "{broken");
+    assert.ok(fs.readdirSync(dir).some((name) => name.startsWith("corrupt.json.corrupt-")));
+    console.log("XMD database adapter tests: PASS (JSON + SQLite)");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+})().catch((error) => { console.error(error); process.exitCode = 1; });

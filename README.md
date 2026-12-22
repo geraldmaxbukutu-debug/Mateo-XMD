@@ -1,59 +1,46 @@
 # Mateo-XMD
 
-Mateo-XMD **v1.1.0** is a modular WhatsApp bot framework built on the Baileys multi-device library.
-
-## Core capabilities
-
-- QR or pairing-code linking with persistent multi-file authentication.
-- Reconnect scheduling with capped exponential backoff and jitter.
-- Graceful local socket shutdown without intentionally logging out the linked device.
-- Command registry, aliases, cooldowns and command statistics.
-- Owner, group-admin and bot-admin permission checks.
-- Group utilities: promote, demote, kick, warn, bot-command block/unblock and controlled member announcements.
-- Group anti-spam and anti-link moderation hooks.
-- JSON, SQLite and MongoDB database adapters.
-- Health endpoint, runtime monitoring, structured logs and scheduler.
-- English and Nigerian-English localization modules.
+Mateo-XMD **v1.2.0** is a modular WhatsApp automation framework built on Baileys.
 
 ## Requirements
 
 - Node.js 20 or newer.
-- A WhatsApp account that you are authorized to link.
-- Install dependencies with `npm install`.
+- A WhatsApp account you are authorized to link.
+- Install dependencies: `npm install`.
 
-Start with:
+Run the bot with `npm start`. Run local checks with `npm run check` and `npm test`.
 
-```bash
-npm start
-```
+## Configuration and secrets
 
-Run checks and tests:
+Keep personal numbers, pairing codes, database credentials, and auth files out of Git. Configure these with environment variables:
 
-```bash
-npm run check
-npm test
-```
+| Variable | Purpose |
+|---|---|
+| `MATEO_OWNER_NUMBERS` | Comma-separated owner numbers, country code included |
+| `WHATSAPP_PAIRING_CODE` | Set to `true` to request a pairing code |
+| `WHATSAPP_PAIRING_NUMBER` | Number used for pairing, country code included |
+| `MATEO_SESSION_DIR` | Auth directory |
+| `MATEO_PREFIX` | Command prefix |
+| `MONGODB_URI` | MongoDB connection URI when MongoDB is selected |
+| `MONGODB_DB` | MongoDB database name |
+| `MATEO_HEALTH_TOKEN` | Bearer token for the detailed status endpoint |
+| `MATEO_HEALTH_HOST` | Health server bind host; defaults to loopback |
+| `MATEO_HEALTH_PORT` | Health server port |
 
-## Configuration and credentials
+Do not commit `.env`, `session/`, `data/`, database dumps, QR codes, or pairing codes. If a credential or pairing code has been exposed, invalidate or rotate it.
 
-Set your owner number and pairing preference in `config.json`. Use a country code without a leading plus sign for the pairing number. The bot stores multi-file authentication under the configured `sessionDir` (default `./session`). Treat that directory as a password: never commit or share it.
+## Storage
 
-For production, use a private server, restrict filesystem access, keep Node.js and dependencies updated, and back up encrypted session material securely. Never publish pairing codes, QR codes, credentials or database dumps.
+Select `database.type` as `json`, `sqlite`, or `mongodb` in `config/bot.json`. JSON storage now uses an atomic replacement and preserves malformed database files for recovery rather than silently replacing them with an empty database. MongoDB writes are tracked and awaited during shutdown; failed writes surface in health checks.
 
-## Group permissions
+## Security and health
 
-Group moderation commands require a group administrator. Actions that change WhatsApp group membership or roles also require the bot account to be a group administrator. Bot-command block/unblock is separate from WhatsApp's native group ban/removal controls.
+The health endpoint binds to `127.0.0.1` by default and exposes only a minimal health result at `/health`. Detailed runtime information at `/status` requires `Authorization: Bearer <MATEO_HEALTH_TOKEN>`. If you bind beyond localhost, configure a strong token and put the endpoint behind a trusted network boundary.
 
-## Safer automation defaults
+The bot applies group-scoped anti-spam and anti-link settings. Both are disabled by default unless enabled in configuration or for a group. When enabled, offending messages are deleted only when the bot is a group admin; otherwise the bot records a warning but cannot remove the message. Review moderation settings before enabling them in production.
 
-The bot ignores status/broadcast traffic, does not process its own outgoing messages, applies command cooldowns, and limits anti-spam warning repetition. Avoid unsolicited bulk messaging, automated group invitations, mass mentions, repeated retries after policy/authentication errors, and any attempt to evade WhatsApp enforcement. No implementation can guarantee an account will not be restricted.
+Avoid unsolicited bulk messaging, repeated mass mentions, automated group invitations, and retry loops after policy/authentication failures. Rate limits and conservative reconnects reduce operational risk but cannot guarantee that WhatsApp will not restrict an account.
 
-Anti-spam and anti-link behaviour is group-scoped. Review the group feature settings and moderation policy before enabling automatic enforcement.
+## Development status
 
-## Database
-
-Select `database.type` in `config/bot.json`: `json`, `sqlite`, or `mongodb`. Keep database credentials in environment variables or a secret manager; do not commit them.
-
-## Development notes
-
-This project is a bot framework, not a promise that every optional feature (for example, AI responses) is preconfigured. AI requires an explicitly configured provider. Verify group operations and authentication with a test account before deploying to a production group.
+Optional AI responses require an explicitly configured provider. Validate all features with a test account and test group before production deployment.

@@ -6,22 +6,16 @@
     "type": "json",
     "autoMigrate": true,
     "healthCheckIntervalMs": 60000,
-    "json": {
-      "file": "src/database/data.json"
-    },
-    "sqlite": {
-      "file": "src/database/xmd.sqlite"
-    },
-    "mongodb": {
-      "uri": "",
-      "dbName": "xmd",
-      "collectionPrefix": "xmd_"
-    }
+    "json": { "file": "data/database.json" },
+    "sqlite": { "file": "data/mateo.sqlite" },
+    "mongodb": { "uri": "", "dbName": "mateo", "collectionPrefix": "mateo_" }
   },
   "moderation": {
     "antiSpam": false,
     "antiLink": false,
     "antiCaps": false,
-    "warningLimit": 3
+    "maxWarnings": 3,
+    "antiSpamWindowMs": 10000,
+    "antiSpamLimit": 5
   }
 }

@@ -1,3 +1,4 @@
+'use strict';
 const fs = require("fs");
 const path = require("path");
 
@@ -7,12 +8,28 @@ class JsonAdapter {
     this.file = path.resolve(options.file || "src/database/data.json");
     this.db = null;
     this.timer = null;
+    this.lastSaveError = null;
   }
 
   init() {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    try { this.db = JSON.parse(fs.readFileSync(this.file, "utf8")); }
-    catch { this.db = { users: {}, groups: {}, settings: {} }; }
+    if (fs.existsSync(this.file)) {
+      try {
+        this.db = JSON.parse(fs.readFileSync(this.file, "utf8"));
+      } catch (error) {
+        const backup = `${this.file}.corrupt-${Date.now()}`;
+        try { fs.copyFileSync(this.file, backup, fs.constants.COPYFILE_EXCL); }
+        catch (copyError) {
+          throw new Error(`Database JSON is invalid and could not be preserved: ${copyError.message}`);
+        }
+        throw new Error(`Database JSON is invalid. Original preserved; backup created at ${backup}. Fix or restore it before restarting. Cause: ${error.message}`);
+      }
+    } else {
+      this.db = { users: {}, groups: {}, settings: {} };
+    }
+    if (!this.db || typeof this.db !== "object" || Array.isArray(this.db)) {
+      throw new Error("Database JSON root must be an object.");
+    }
     this.db.users ??= {};
     this.db.groups ??= {};
     this.db.settings ??= {};
@@ -22,14 +39,25 @@ class JsonAdapter {
   health() { this.ensureSchema(); return true; }
 
   save() {
-    const tmp = `${this.file}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(this.db, null, 2));
+    if (!this.db) return;
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    const fd = fs.openSync(tmp, "w", 0o600);
+    try {
+      fs.writeFileSync(fd, JSON.stringify(this.db, null, 2));
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
     fs.renameSync(tmp, this.file);
+    this.lastSaveError = null;
   }
 
   schedule() {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.save(), 100);
+    this.timer = setTimeout(() => {
+      try { this.save(); }
+      catch (error) { this.lastSaveError = error; }
+    }, 100);
     this.timer.unref?.();
   }
 
@@ -53,6 +81,10 @@ class JsonAdapter {
   setSetting(key, value) { this.db.settings[key] = value; this.schedule(); return value; }
   getStats() { return { users: Object.keys(this.db.users).length, groups: Object.keys(this.db.groups).length }; }
 
-  close() { clearTimeout(this.timer); this.save(); }
+  close() {
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.save();
+  }
 }
 module.exports = JsonAdapter;

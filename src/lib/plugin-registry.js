@@ -1,49 +1,41 @@
+'use strict';
 const registry = new Map();
 const aliases = new Map();
 
-function normalizeName(name) {
-  return String(name || "").trim().toLowerCase();
-}
+function normalizeName(name) { return String(name || "").trim().toLowerCase(); }
 
 function register(plugin) {
-  if (!plugin || !plugin.name || typeof plugin.execute !== "function") {
-    throw new Error("Plugin requires name and execute().");
+  if (!plugin || typeof plugin !== "object" || !/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(String(plugin.name || "")) || typeof plugin.execute !== "function") {
+    throw new Error("Plugin requires a valid name and execute().");
   }
-
   const name = normalizeName(plugin.name);
-  registry.set(name, plugin);
+  if (registry.has(name) && registry.get(name) !== plugin) throw new Error(`Duplicate plugin name: ${name}`);
 
-  for (const alias of plugin.aliases || []) {
-    const key = normalizeName(alias);
-    if (key) aliases.set(key, name);
+  const cleanAliases = [...new Set((Array.isArray(plugin.aliases) ? plugin.aliases : [])
+    .map(normalizeName).filter(Boolean))];
+  for (const alias of cleanAliases) {
+    if (!/^[a-z0-9][a-z0-9_-]{0,39}$/i.test(alias)) throw new Error(`Invalid plugin alias: ${alias}`);
+    if (alias === name || registry.has(alias) || (aliases.has(alias) && aliases.get(alias) !== name)) {
+      throw new Error(`Plugin alias collision: ${alias}`);
+    }
   }
 
-  return plugin;
+  registry.set(name, { ...plugin, aliases: cleanAliases });
+  for (const alias of cleanAliases) aliases.set(alias, name);
+  return registry.get(name);
 }
 
 function get(name) {
   const key = normalizeName(name);
-  const targetName = registry.has(key) ? key : aliases.get(key);
-  if (!targetName) return null;
-  return registry.get(targetName) || null;
+  const target = registry.has(key) ? key : aliases.get(key);
+  return target ? registry.get(target) || null : null;
 }
-
 function list() {
   return [...registry.values()].map((plugin) => ({
-    name: plugin.name,
-    aliases: plugin.aliases || [],
-    category: plugin.category || "general",
-    description: plugin.description || "",
+    name: plugin.name, aliases: plugin.aliases || [],
+    category: plugin.category || "general", description: plugin.description || "",
   }));
 }
-
-function has(name) {
-  return !!get(name);
-}
-
-function clear() {
-  registry.clear();
-  aliases.clear();
-}
-
+function has(name) { return Boolean(get(name)); }
+function clear() { registry.clear(); aliases.clear(); }
 module.exports = { register, get, list, has, clear };
