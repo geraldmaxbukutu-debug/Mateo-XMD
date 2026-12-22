@@ -1,11 +1,11 @@
 'use strict';
 const assert = require("assert");
-process.env.MATEO_OWNER_NUMBERS = "2341111111111";
 const permissions = require("../src/lib/permissions");
 const registry = require("../src/lib/plugin-registry");
 const commands = require("../src/handlers/commands");
 const helpers = require("../src/lib/helpers");
 const config = require("../src/config");
+config.ownerNumbers = ["2341111111111"];
 const smartBot = require("../src/lib/smart-bot");
 
 assert.equal(typeof permissions.allowed, "function");
