@@ -104,6 +104,7 @@ async function connectWhatsApp() {
 
       if (connection === "close") {
         clearAuthRefresh();
+        pairingRequested = false;
         const code = statusCodeFrom(lastDisconnect?.error);
         stateStore.markDisconnected(lastDisconnect?.error || "connection closed");
         sock = null;
