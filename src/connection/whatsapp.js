@@ -94,6 +94,31 @@ async function connectWhatsApp() {
       const { connection, lastDisconnect } = update;
 
       // QR payloads are deliberately ignored. This project supports pairing codes only.
+      // Wait for the WebSocket handshake before requesting a phone-number pairing code.
+      if (connection === "connecting" && config.allowTerminalPairing && !isRegistered && !pairingRequested) {
+        pairingRequested = true;
+        void (async () => {
+          await new Promise((resolve) => setTimeout(resolve, 5000));
+          if (sock !== activeSocket || shuttingDown) return;
+
+          try {
+            const number = String(config.botNumber).replace(/\D/g, "");
+            const code = await activeSocket.requestPairingCode(number);
+            if (sock !== activeSocket || shuttingDown) return;
+            log("WhatsApp device-linking code (enter it in WhatsApp > Linked devices > Link with phone number):");
+            log(code);
+          } catch (pairingError) {
+            pairingRequested = false;
+            error("Pairing-code request failed after the WhatsApp connection became ready:", pairingError);
+            try { activeSocket.end(pairingError); } catch {}
+            if (sock === activeSocket) {
+              sock = null;
+              scheduleReconnect();
+            }
+          }
+        })();
+      }
+
       if (connection === "open") {
         reconnectAttempts = 0;
         pairingRequested = false;
@@ -124,18 +149,7 @@ async function connectWhatsApp() {
       }
     });
 
-    if (config.allowTerminalPairing && !isRegistered && !pairingRequested) {
-      pairingRequested = true;
-      try {
-        const number = String(config.botNumber).replace(/\D/g, "");
-        const code = await activeSocket.requestPairingCode(number);
-        log("WhatsApp device-linking code (enter it in WhatsApp > Linked devices > Link with phone number):");
-        log(code);
-      } catch (pairingError) {
-        pairingRequested = false;
-        throw new Error(`Pairing-code request failed: ${pairingError.message || pairingError}`);
-      }
-    } else if (isRegistered) {
+    if (isRegistered) {
       log("Using the saved WhatsApp authentication from the sessions directory.");
     }
     return activeSocket;
