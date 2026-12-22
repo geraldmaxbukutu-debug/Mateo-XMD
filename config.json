@@ -6,7 +6,7 @@
   "publicMode": true,
   "ownerNumbers": [],
   "botNumber": "",
-  "allowTerminalPairing": true,
+  "allowTerminalPairing": false,
   "authRefreshIntervalMs": 3600000,
   "sessionDir": "./sessions",
   "mediaDir": "./media",
