@@ -83,14 +83,16 @@ const config = {
   smartBot,
   wake: smartBot.wake,
   ai: smartBot.ai,
-  pairingCode: Boolean(source.pairingCode),
-  pairingNumber: String(source.pairingNumber || ""),
+  allowTerminalPairing: source.allowTerminalPairing !== false,
+  botNumber: String(source.botNumber || "").replace(/\\D/g, ""),
+  authRefreshIntervalMs: Number(source.authRefreshIntervalMs ?? 3600000),
 };
 
 function validateConfig() {
   const errors = [];
   if (!config.prefix) errors.push("prefix cannot be empty");
-  if (config.pairingCode && !config.pairingNumber) errors.push("Set pairingNumber in config.json when pairing-code login is enabled.");
+  if (config.allowTerminalPairing && !/^\\d{8,15}$/.test(config.botNumber)) errors.push("Set botNumber in international digits-only format (8-15 digits) when allowTerminalPairing is true.");
+  if (!Number.isFinite(config.authRefreshIntervalMs) || config.authRefreshIntervalMs < 60000) errors.push("authRefreshIntervalMs must be at least 60000 milliseconds.");
   if (config.healthEnabled && !["127.0.0.1", "::1", "localhost"].includes(config.healthHost) && !config.healthToken) {
     errors.push("A health.token is required when exposing the health server beyond localhost.");
   }
