@@ -1,1 +1,55 @@
-const config=require("../config");function getSender(m){return m?.key?.participant||m?.participant||m?.key?.remoteJid||""}function isGroupMessage(m){return String(m?.key?.remoteJid||"").endsWith("@g.us")}function isOwner(m){const s=String(getSender(m)).split("@")[0].replace(/\D/g,"");return config.ownerNumbers.some(o=>s===String(o).replace(/\D/g,""))}function unwrap(m){let x=m?.message||{};for(;;){const y=x.ephemeralMessage?.message||x.viewOnceMessage?.message||x.viewOnceMessageV2?.message||x.documentWithCaptionMessage?.message;if(!y)break;x=y}return x}function extractText(m){const x=unwrap(m);return x.conversation||x.extendedTextMessage?.text||x.imageMessage?.caption||x.videoMessage?.caption||x.documentMessage?.caption||""}function getMessageType(m){const k=Object.keys(unwrap(m))[0];return k?.replace("Message","")||"unknown"}function getQuotedMessage(m){return m?.message?.extendedTextMessage?.contextInfo?.quotedMessage||null}function getQuotedKey(m){const c=m?.message?.extendedTextMessage?.contextInfo;if(!c?.stanzaId)return null;return{remoteJid:c.remoteJid||m.key.remoteJid,id:c.stanzaId,participant:c.participant,fromMe:Boolean(c.fromMe)}}function getMentionedJids(m){return m?.message?.extendedTextMessage?.contextInfo?.mentionedJid||[]}module.exports={getSender,isGroupMessage,isOwner,extractText,getMessageType,getQuotedMessage,getQuotedKey,getMentionedJids};
+'use strict';
+const config = require("../config");
+function getSender(message) {
+  return message?.key?.participant || message?.participant || message?.key?.remoteJid || "";
+}
+function isGroupMessage(message) {
+  return String(message?.key?.remoteJid || "").endsWith("@g.us");
+}
+function isOwner(message) {
+  const sender = String(getSender(message) || "");
+  const number = sender.split("@")[0].split(":")[0].replace(/\D/g, "");
+  return (config.ownerNumbers || []).some((owner) => String(owner).replace(/\D/g, "") === number);
+}
+function unwrap(message) {
+  let content = message?.message || {};
+  for (;;) {
+    const nested = content.ephemeralMessage?.message
+      || content.viewOnceMessage?.message
+      || content.viewOnceMessageV2?.message
+      || content.documentWithCaptionMessage?.message;
+    if (!nested) break;
+    content = nested;
+  }
+  return content;
+}
+function extractText(message) {
+  const content = unwrap(message);
+  return content.conversation
+    || content.extendedTextMessage?.text
+    || content.imageMessage?.caption
+    || content.videoMessage?.caption
+    || content.documentMessage?.caption
+    || "";
+}
+function getMessageType(message) {
+  const key = Object.keys(unwrap(message))[0];
+  return key?.replace("Message", "") || "unknown";
+}
+function getQuotedMessage(message) {
+  return unwrap(message).extendedTextMessage?.contextInfo?.quotedMessage || null;
+}
+function getQuotedKey(message) {
+  const context = unwrap(message).extendedTextMessage?.contextInfo;
+  if (!context?.stanzaId) return null;
+  return {
+    remoteJid: context.remoteJid || message?.key?.remoteJid,
+    id: context.stanzaId,
+    participant: context.participant,
+    fromMe: Boolean(context.fromMe),
+  };
+}
+function getMentionedJids(message) {
+  return unwrap(message).extendedTextMessage?.contextInfo?.mentionedJid || [];
+}
+module.exports = { getSender, isGroupMessage, isOwner, extractText, getMessageType, getQuotedMessage, getQuotedKey, getMentionedJids };

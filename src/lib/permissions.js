@@ -2,7 +2,7 @@
 const config = require("../config");
 
 function normalizeNum(value) {
-  return String(value || "").split("@")[0].replace(/\D/g, "");
+  return String(value || "").split("@")[0].split(":")[0].replace(/\D/g, "");
 }
 
 function sameJid(left, right) {
@@ -36,7 +36,7 @@ function canRunCommand({ jid, required = "member", admins = [] } = {}) {
 function getPermissionContext(context = {}, { participants = [], botJid = "" } = {}) {
   const admins = participants
     .filter((participant) => participant && (participant.admin === "admin" || participant.admin === "superadmin"))
-    .flatMap((participant) => [participant.id, participant.jid, participant.phoneNumber].filter(Boolean));
+    .flatMap((participant) => [participant.id, participant.jid, participant.phoneNumber, participant.lid].filter(Boolean));
   const sender = context.sender || "";
   return {
     level: getPermissionLevel({ jid: sender, admins }),
