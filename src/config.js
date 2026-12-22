@@ -16,20 +16,44 @@ function read(file) {
     throw new Error(`Unable to parse ${path.relative(root, file)}: ${error.message}`);
   }
 }
-
 const base = read(rootFile);
 const bot = read(botFile);
 const c = { ...base, ...bot };
 const db = c.database || {};
 const smart = c.smartBot || {};
+const wake = smart.wake || {};
+const ai = smart.ai || {};
 const envOwners = String(process.env.MATEO_OWNER_NUMBERS || "").split(",").map((value) => value.trim()).filter(Boolean);
 const databaseType = String(db.type || "sqlite").toLowerCase();
 const sqliteOptions = db.sqlite || { file: "data/mateo.sqlite" };
 const jsonOptions = db.json || { file: "data/database.json" };
 
+const smartBot = {
+  ...smart,
+  enabled: process.env.MATEO_SMART_BOT_ENABLED === undefined ? Boolean(smart.enabled) : process.env.MATEO_SMART_BOT_ENABLED === "true",
+  mode: String(process.env.MATEO_SMART_BOT_MODE || smart.mode || "command").toLowerCase(),
+  wake: {
+    requirePrefixInCommandMode: wake.requirePrefixInCommandMode ?? true,
+    allowNickname: wake.allowNickname ?? true,
+    allowTag: wake.allowTag ?? true,
+    allowReply: wake.allowReply ?? true,
+    caseInsensitive: wake.caseInsensitive ?? true,
+  },
+  ai: {
+    ...ai,
+    enabled: process.env.MATEO_AI_ENABLED === undefined ? Boolean(ai.enabled) : process.env.MATEO_AI_ENABLED === "true",
+    maxPromptLength: Math.min(8000, Math.max(200, Number(ai.maxPromptLength) || 2000)),
+    thinkingText: String(ai.thinkingText || "Thinking..."),
+    notAvailableText: String(ai.notAvailableText || "That command or feature is not available."),
+    model: String(process.env.OPENAI_MODEL || ai.model || "gpt-4o-mini"),
+    baseUrl: String(process.env.OPENAI_BASE_URL || ai.baseUrl || "https://api.openai.com/v1"),
+    systemPrompt: String(ai.systemPrompt || "You are Mateo-XMD, a concise and helpful WhatsApp assistant. Follow the user's request and keep replies appropriate for a chat."),
+  },
+};
+
 const config = {
   name: String(c.botName || "Mateo-XMD"),
-  version: "1.2.0",
+  version: "1.2.2",
   prefix: String(process.env.MATEO_PREFIX || c.prefix || "."),
   botNickname: String(c.botNickname || c.botName || "Mateo"),
   publicMode: c.publicMode !== false && c.mode !== "private",
@@ -55,9 +79,9 @@ const config = {
     healthCheckIntervalMs: Number(db.healthCheckIntervalMs ?? 60000),
     autoMigrate: db.autoMigrate !== false,
   },
-  smartBot: smart,
-  wake: smart.wake || {},
-  ai: smart.ai || {},
+  smartBot,
+  wake: smartBot.wake,
+  ai: smartBot.ai,
   pairingCode: String(process.env.WHATSAPP_PAIRING_CODE || c.pairingCode || "").toLowerCase() === "true",
   pairingNumber: String(process.env.WHATSAPP_PAIRING_NUMBER || c.pairingNumber || ""),
 };
@@ -66,20 +90,20 @@ function validateConfig() {
   const errors = [];
   if (!config.prefix) errors.push("prefix cannot be empty");
   if (config.pairingCode && !config.pairingNumber) errors.push("Set WHATSAPP_PAIRING_NUMBER when pairing-code login is enabled.");
-  if (!["127.0.0.1", "::1", "localhost"].includes(config.healthHost) && !config.healthToken) {
-    errors.push("A MATEO_HEALTH_TOKEN is required when exposing the health server beyond localhost.");
-  }
+  if (!["127.0.0.1", "::1", "localhost"].includes(config.healthHost) && !config.healthToken) errors.push("A MATEO_HEALTH_TOKEN is required when exposing the health server beyond localhost.");
   if (!["json", "sqlite", "mongodb", "mongo"].includes(config.database.type)) errors.push(`Unsupported database type: ${config.database.type}`);
+  if (!["command", "ai"].includes(config.smartBot.mode)) errors.push("MATEO_SMART_BOT_MODE must be 'command' or 'ai'.");
+  if (config.smartBot.enabled && config.smartBot.mode === "ai" && config.smartBot.ai.enabled && !process.env.OPENAI_API_KEY) {
+    errors.push("OPENAI_API_KEY is required when AI mode is enabled.");
+  }
   return errors;
 }
-
 function ensureDirectories() {
   const dirs = [config.sessionDir, config.mediaDir];
   if (config.database.type === "sqlite") dirs.push(path.dirname(config.database.sqlite.file));
   if (config.database.type === "json") dirs.push(path.dirname(config.database.json.file));
   for (const dir of dirs) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
-
 function loadConfig() {
   const errors = validateConfig();
   if (errors.length) throw new Error(errors.join("; "));

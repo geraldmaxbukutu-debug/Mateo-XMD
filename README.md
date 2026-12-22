@@ -1,6 +1,6 @@
 # Mateo-XMD
 
-Mateo-XMD **v1.2.1** is a modular WhatsApp automation framework built on Baileys 7.2.4.
+Mateo-XMD **v1.2.2** is a modular WhatsApp automation framework built on Baileys 7.2.4.
 
 ## Requirements
 
@@ -12,9 +12,9 @@ Run with `npm start`; validate with `npm run check` and `npm test`.
 
 ## Baileys 7 upgrade
 
-The project uses Baileys 7.2.4 through dynamic ESM import while keeping the rest of the project in CommonJS. Back up the complete auth/session directory before upgrading and do not delete it during dependency installation. Baileys 7 changes identity handling to support Linked Identity JIDs (LIDs); command permission checks now consider the alternate participant/remote JID when WhatsApp supplies it. Baileys 7.2.x handles auth-state migration through its multi-file auth helper.
+The project uses Baileys 7.2.4 through dynamic ESM import while keeping the rest of the project in CommonJS. Back up the complete auth/session directory before upgrading and do not delete it during dependency installation. Baileys 7 changes identity handling to support Linked Identity JIDs (LIDs); permission checks now consider alternate participant/remote JIDs when WhatsApp supplies them. Baileys 7.2.x handles auth-state migration through its multi-file auth helper.
 
-Baileys 7 no longer sends successful-delivery ACKs, which its maintainers describe as a safer default. Do not add custom ACK-sending behaviour. Review the official migration notes before future major upgrades: https://baileys.wiki/migration/v7 and https://baileys.wiki/migration/v7-2-0.
+Baileys 7 no longer sends successful-delivery ACKs, which its maintainers describe as a safer default. Do not add custom ACK-sending behaviour. Review the official migration notes: https://baileys.wiki/migration/v7 and https://baileys.wiki/migration/v7-2-0.
 
 ## Configuration and secrets
 
@@ -32,8 +32,16 @@ Keep personal numbers, pairing codes, database credentials, and auth files out o
 | `MATEO_HEALTH_TOKEN` | Bearer token for detailed status |
 | `MATEO_HEALTH_HOST` | Health bind host; defaults to loopback |
 | `MATEO_HEALTH_PORT` | Health port |
+| `MATEO_SMART_BOT_ENABLED` | Set to `true` to enable smart wake handling |
+| `MATEO_SMART_BOT_MODE` | `command` or `ai` |
+| `MATEO_AI_ENABLED` | Set to `true` to enable AI replies |
+| `OPENAI_API_KEY` | API key for the OpenAI-compatible chat-completions endpoint |
+| `OPENAI_MODEL` | Model name; defaults to `gpt-4o-mini` |
+| `OPENAI_BASE_URL` | API base URL; defaults to OpenAI |
 
-Do not commit `.env`, `session/`, `data/`, database dumps, QR codes, or pairing codes. If credentials or a pairing code have been exposed, invalidate or rotate them.
+AI replies only activate when smart mode is enabled, mode is `ai`, and AI is enabled. In AI mode the bot responds only when addressed by its nickname, mentioned, or replied to. A custom AI provider can still be registered with `ai.setProvider()`.
+
+Do not commit `.env`, `session/`, `data/`, database dumps, QR codes, API keys, or pairing codes. If credentials or a pairing code have been exposed, invalidate or rotate them.
 
 ## Storage and health
 
@@ -45,4 +53,4 @@ The health server binds to `127.0.0.1` by default. `/health` exposes only a mini
 
 Anti-spam and anti-link controls are disabled by default and can be enabled globally or per group. The bot only attempts to delete offending messages when it is a group admin. Avoid unsolicited bulk messaging, repeated mass mentions, automated group invitations, and retry loops after policy/authentication errors. Conservative rate limits and reconnect delays reduce risk but cannot guarantee that WhatsApp will not restrict an account.
 
-Optional AI responses require a configured provider. Test with a separate account and test group before production use.
+Test with a separate account and test group before production use.

@@ -2,7 +2,7 @@ const { list } = require("../../lib/plugin-registry");
 
 module.exports = {
   name: "help",
-  aliases: ["h", "menu"],
+  aliases: ["h"],
   category: "general",
   description: "Show the available bot commands.",
   async execute({ sock, message }) {
@@ -17,7 +17,6 @@ module.exports = {
       "",
       "Use the command prefix configured in this bot.",
     ].join("\n");
-
     await sock.sendMessage(message.key.remoteJid, { text }, { quoted: message });
   },
 };

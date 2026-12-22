@@ -32,11 +32,11 @@ assert.equal(helpers.isOwner(message), true);
 assert.equal(helpers.extractText(message), ".ping");
 
 registry.clear();
-const plugin = { name: "test", aliases: ["tst"], execute: async () => {} };
-registry.register(plugin);
+registry.register({ name: "test", aliases: ["tst"], execute: async () => {} });
 assert.equal(registry.get("test").name, "test");
 assert.equal(registry.get("tst").name, "test");
 assert.throws(() => registry.register({ name: "other", aliases: ["tst"], execute: async () => {} }), /collision/);
+assert.throws(() => registry.register({ name: "tst", execute: async () => {} }), /conflicts with existing alias/);
 assert.throws(() => registry.register({ name: "test", execute: async () => {} }), /Duplicate/);
 registry.clear();
 console.log("XMD safety tests: PASS");
