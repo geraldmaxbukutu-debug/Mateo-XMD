@@ -56,7 +56,7 @@ const config = {
   prefix: String(source.prefix || "."),
   botNickname: String(source.botNickname || source.botName || "Mateo"),
   publicMode: source.publicMode !== false,
-  sessionDir: path.resolve(root, String(source.sessionDir || "./session")),
+  sessionDir: path.resolve(root, String(source.sessionDir || "./sessions")),
   mediaDir: path.resolve(root, String(source.mediaDir || "./media")),
   logLevel: String(source.logLevel || "info"),
   healthEnabled: Boolean(health.enabled),
@@ -83,15 +83,15 @@ const config = {
   smartBot,
   wake: smartBot.wake,
   ai: smartBot.ai,
-  allowTerminalPairing: source.allowTerminalPairing !== false,
-  botNumber: String(source.botNumber || "").replace(/\\D/g, ""),
+  allowTerminalPairing: source.allowTerminalPairing === true,
+  botNumber: String(source.botNumber || "").replace(/\D/g, ""),
   authRefreshIntervalMs: Number(source.authRefreshIntervalMs ?? 3600000),
 };
 
 function validateConfig() {
   const errors = [];
   if (!config.prefix) errors.push("prefix cannot be empty");
-  if (config.allowTerminalPairing && !/^\\d{8,15}$/.test(config.botNumber)) errors.push("Set botNumber in international digits-only format (8-15 digits) when allowTerminalPairing is true.");
+  if (config.allowTerminalPairing && !/^[0-9]{8,15}$/.test(config.botNumber)) errors.push("Set botNumber in international digits-only format (8-15 digits) when allowTerminalPairing is true.");
   if (!Number.isFinite(config.authRefreshIntervalMs) || config.authRefreshIntervalMs < 60000) errors.push("authRefreshIntervalMs must be at least 60000 milliseconds.");
   if (config.healthEnabled && !["127.0.0.1", "::1", "localhost"].includes(config.healthHost) && !config.healthToken) {
     errors.push("A health.token is required when exposing the health server beyond localhost.");
