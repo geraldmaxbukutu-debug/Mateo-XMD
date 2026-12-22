@@ -9,7 +9,7 @@
     "check": "node --check start.js && node --check src/index.js && node --check src/config.js && node --check src/connection/whatsapp.js && node --check src/handlers/messages.js && node --check src/handlers/commands.js && node --check src/handlers/groups.js && node --check src/commands/general/help.js && node --check src/lib/helpers.js && node --check src/lib/context.js && node --check src/lib/permissions.js && node --check src/lib/moderation.js && node --check src/lib/anti-spam.js && node --check src/lib/auto-moderation.js && node --check src/lib/ai.js && node --check src/lib/smart-bot.js && node --check src/lib/smart-response.js && node --check src/lib/database/json.js && node --check src/lib/database/mongodb.js && node --check src/lib/health-server.js && node --check src/lib/runtime-guard.js && node --check src/lib/runtime-safety.js && node --check src/lib/scheduler.js && node --check src/lib/plugin-registry.js",
     "test": "node tests/run.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": { "node": ">=22.0.0" },
   "dependencies": {
     "better-sqlite3": "^9.2.2",
     "chalk": "^4.1.2",
